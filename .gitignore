@@ -23,7 +23,10 @@ package-lock.json
 .idea/
 .DS_Store
 
-# local Codex agent configuration
+# Claude Code: settings pessoais (settings.json e skills são versionados)
+.claude/settings.local.json
+
+# configuração local legada do Codex
 .agents/
 
 # Vite cache
