@@ -1,46 +1,60 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
 
+import {
+  ApiError,
+  buildApiUrl,
+  buildAuthHeaders,
+  notifyUnauthorized,
+} from "./api/http";
+import { useAuth } from "./auth/AuthContext";
+import { getBackendBaseUrl } from "./backend";
 import { ChatHeader } from "./components/ChatHeader";
 import { ChatInput } from "./components/ChatInput";
 import { ChatMessage } from "./components/ChatMessage";
+import { ConversationSidebar } from "./components/ConversationSidebar";
 import EvaluatorChat from "./components/EvaluatorChat";
-import { getBackendBaseUrl } from "./backend";
+import { useConversations } from "./conversations/ConversationsContext";
+import {
+  mapApiMessagesToChatMessages,
+  parseStreamMetadata,
+} from "./conversations/conversationsApi";
+import type { ChatMessageItem } from "./conversations/types";
 import { useResponseMode } from "./response-mode/ResponseModeContext";
+import { readNdjsonStream } from "./streaming";
 import { useUserProfile } from "./user-profile/UserProfileContext";
-import { USER_PROFILE_LABELS } from "./user-profile/types";
 
-interface Chunk {
-  id: string;
-  score: number;
-  file: string;
-  chunk_index: number;
-  preview: string;
-}
-
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
-  chunks?: Chunk[];
-  referencias_principais?: string[];
-  hallucination_flag?: number;
-}
-
-const initialMessages: Message[] = [
+const initialMessages: ChatMessageItem[] = [
   {
-    id: "1",
+    id: "welcome-1",
     text: "Olá! Sou o Agente SB100, seu assistente científico. Como posso ajudá-lo hoje?",
     isUser: false,
   },
 ];
 
 export default function App() {
-  const { profileRecord, openProfileClassification } = useUserProfile();
+  const { profileRecord } = useUserProfile();
   const { responseMode } = useResponseMode();
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const { token, isAuthenticated, logout } = useAuth();
+  const {
+    activeConversaId,
+    isLoadingConversa,
+    setActiveConversaId,
+    refreshConversas,
+    loadConversa,
+    startNewConversa,
+  } = useConversations();
+
+  const [messages, setMessages] = useState<ChatMessageItem[]>(initialMessages);
   const [isLoading, setIsLoading] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const [backendUrl, setBackendUrl] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"chat" | "avaliador">("chat");
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const streamAbortRef = useRef<AbortController | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -56,9 +70,80 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  const abortActiveStream = useCallback(() => {
+    if (streamAbortRef.current) {
+      streamAbortRef.current.abort();
+      streamAbortRef.current = null;
+    }
+    setIsLoading(false);
+  }, []);
+
+  const handleNewConversation = useCallback(() => {
+    abortActiveStream();
+    startNewConversa();
+    setMessages(initialMessages);
+    setChatError(null);
+    setActiveTab("chat");
+  }, [abortActiveStream, startNewConversa]);
+
+  const handleSelectConversation = useCallback(
+    async (id: string) => {
+      if (isLoading) return;
+      setChatError(null);
+      setActiveTab("chat");
+
+      try {
+        const detail = await loadConversa(id);
+        if (!detail) return;
+        const mapped = mapApiMessagesToChatMessages(detail.mensagens);
+        setMessages(mapped.length > 0 ? mapped : initialMessages);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          return;
+        }
+        setChatError(
+          error instanceof ApiError
+            ? error.message
+            : "Não foi possível carregar o histórico desta conversa.",
+        );
+      }
+    },
+    [isLoading, loadConversa],
+  );
+
+  const handleConversationDeleted = useCallback(
+    (wasActive: boolean) => {
+      if (wasActive) {
+        abortActiveStream();
+        setMessages(initialMessages);
+        setChatError(null);
+      }
+    },
+    [abortActiveStream],
+  );
+
+  const handleLogout = useCallback(() => {
+    abortActiveStream();
+    logout();
+    setMessages(initialMessages);
+    setChatError(null);
+  }, [abortActiveStream, logout]);
+
   const handleSendMessage = async (text: string) => {
-    const userMessage: Message = {
-      id: Date.now().toString(),
+    setChatError(null);
+
+    const userMessage: ChatMessageItem = {
+      id: `user-${Date.now()}`,
       text,
       isUser: true,
     };
@@ -66,30 +151,43 @@ export default function App() {
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
-    const agentMessageId = (Date.now() + 1).toString();
+    const agentMessageId = `assistant-${Date.now() + 1}`;
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
 
     try {
       const apiBaseUrl = backendUrl ?? (await getBackendBaseUrl());
+      const apiUrl = buildApiUrl(apiBaseUrl, "/perguntar/stream");
 
-      const apiUrl = `${apiBaseUrl.replace(/\/$/, "")}/perguntar/stream`;
+      const payload: Record<string, unknown> = {
+        pergunta: text,
+        profile: profileRecord?.profile ?? "visitante",
+        response_mode: responseMode,
+      };
+
+      if (isAuthenticated && token) {
+        payload.conversa_id = activeConversaId;
+      }
 
       const response = await fetch(apiUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          pergunta: text,
-          profile: profileRecord?.profile ?? "visitante",
-          response_mode: responseMode,
-        }),
+        headers: buildAuthHeaders(isAuthenticated ? token : null),
+        body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
-      if (!response.ok) {
-        const textBody = await response.text();
+      if (response.status === 401) {
+        notifyUnauthorized();
+        throw new ApiError(
+          401,
+          "Sua sessão expirou. Faça login novamente para continuar.",
+        );
+      }
 
-        throw new Error(
-          `API retornou ${response.status}: ${textBody}`,
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          `A API retornou status ${response.status}. Tente novamente em instantes.`,
         );
       }
 
@@ -97,7 +195,6 @@ export default function App() {
         throw new Error("A API não retornou um stream.");
       }
 
-      // Cria a mensagem do agente antes de começar o streaming
       setMessages((prev) => [
         ...prev,
         {
@@ -107,224 +204,81 @@ export default function App() {
         },
       ]);
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
-      let buffer = "";
       let resposta = "";
+      let receivedConversaId: string | undefined;
 
-      while (true) {
-        const { value, done } = await reader.read();
+      await readNdjsonStream(response.body, (data) => {
+        if (controller.signal.aborted) return;
 
-        if (done) {
-          break;
+        if (data.tipo === "token") {
+          resposta += String(data.conteudo ?? "");
+
+          setMessages((prev) =>
+            prev.map((message) =>
+              message.id === agentMessageId
+                ? {
+                    ...message,
+                    text: resposta,
+                  }
+                : message,
+            ),
+          );
+          return;
         }
 
-        buffer += decoder.decode(value, {
-          stream: true,
-        });
-
-        // Processa cada linha NDJSON
-        const linhas = buffer.split("\n");
-
-        // Mantém a última linha caso ela esteja incompleta
-        buffer = linhas.pop() ?? "";
-
-        for (const linha of linhas) {
-          if (!linha.trim()) {
-            continue;
+        if (data.tipo === "metadata") {
+          const meta = parseStreamMetadata(data);
+          if (meta.conversa_id) {
+            receivedConversaId = meta.conversa_id;
           }
 
-          try {
-            const data = JSON.parse(linha);
-
-            // ==============================
-            // TOKEN DA RESPOSTA
-            // ==============================
-            if (data.tipo === "token") {
-              resposta += String(data.conteudo ?? "");
-
-              setMessages((prev) =>
-                prev.map((message) =>
-                  message.id === agentMessageId
-                    ? {
-                        ...message,
-                        text: resposta,
-                      }
-                    : message,
-                ),
-              );
-            }
-
-            // ==============================
-            // METADADOS FINAIS
-            // ==============================
-            if (data.tipo === "metadata") {
-              const chunks: Chunk[] = Array.isArray(data.chunks)
-                ? data.chunks.map((chunk: any) => ({
-                    id: String(
-                      chunk.id ??
-                        `${Date.now()}-${Math.random()}`,
-                    ),
-                    score: Number(chunk.score ?? 0),
-                    file: String(
-                      chunk.file ?? "Desconhecido",
-                    ),
-                    chunk_index: Number(
-                      chunk.chunk_index ?? 0,
-                    ),
-                    preview: String(chunk.preview ?? ""),
-                  }))
-                : [];
-
-              const referencias: string[] =
-                Array.isArray(data.referencias_principais)
-                  ? data.referencias_principais.map(
-                      (ref: any) => String(ref),
-                    )
-                  : [];
-
-              const hallucinationFlag =
-                data.hallucination_flag != null
-                  ? Number(data.hallucination_flag)
-                  : undefined;
-
-              setMessages((prev) =>
-                prev.map((message) =>
-                  message.id === agentMessageId
-                    ? {
-                        ...message,
-                        text:
-                          resposta ||
-                          "Sem resposta disponível.",
-                        chunks:
-                          chunks.length > 0
-                            ? chunks
-                            : undefined,
-                        referencias_principais:
-                          referencias.length > 0
-                            ? referencias
-                            : undefined,
-                        hallucination_flag:
-                          hallucinationFlag,
-                      }
-                    : message,
-                ),
-              );
-            }
-          } catch (error) {
-            console.warn(
-              "Erro ao interpretar linha do stream:",
-              linha,
-              error,
-            );
-          }
-        }
-      }
-
-      // Finaliza possíveis bytes restantes
-      buffer += decoder.decode();
-
-      // Processa a última linha, se existir
-      if (buffer.trim()) {
-        try {
-          const data = JSON.parse(buffer);
-
-          if (data.tipo === "token") {
-            resposta += String(data.conteudo ?? "");
-
-            setMessages((prev) =>
-              prev.map((message) =>
-                message.id === agentMessageId
-                  ? {
-                      ...message,
-                      text:
-                        resposta ||
-                        "Sem resposta disponível.",
-                    }
-                  : message,
-              ),
-            );
-          }
-
-          if (data.tipo === "metadata") {
-            const chunks: Chunk[] = Array.isArray(data.chunks)
-              ? data.chunks.map((chunk: any) => ({
-                  id: String(
-                    chunk.id ??
-                      `${Date.now()}-${Math.random()}`,
-                  ),
-                  score: Number(chunk.score ?? 0),
-                  file: String(
-                    chunk.file ?? "Desconhecido",
-                  ),
-                  chunk_index: Number(
-                    chunk.chunk_index ?? 0,
-                  ),
-                  preview: String(chunk.preview ?? ""),
-                }))
-              : [];
-
-            const referencias: string[] =
-              Array.isArray(data.referencias_principais)
-                ? data.referencias_principais.map(
-                    (ref: any) => String(ref),
-                  )
-                : [];
-
-            const hallucinationFlag =
-              data.hallucination_flag != null
-                ? Number(data.hallucination_flag)
-                : undefined;
-
-            setMessages((prev) =>
-              prev.map((message) =>
-                message.id === agentMessageId
-                  ? {
-                      ...message,
-                      text:
-                        resposta ||
-                        "Sem resposta disponível.",
-                      chunks:
-                        chunks.length > 0
-                          ? chunks
-                          : undefined,
-                      referencias_principais:
-                        referencias.length > 0
-                          ? referencias
-                          : undefined,
-                      hallucination_flag:
-                        hallucinationFlag,
-                    }
-                  : message,
-              ),
-            );
-          }
-        } catch (error) {
-          console.warn(
-            "Erro ao interpretar última linha do stream:",
-            buffer,
-            error,
+          setMessages((prev) =>
+            prev.map((message) =>
+              message.id === agentMessageId
+                ? {
+                    ...message,
+                    text: resposta || "Sem resposta disponível.",
+                    chunks: meta.chunks,
+                    referencias_principais: meta.referencias_principais,
+                    hallucination_flag: meta.hallucination_flag,
+                    confidence_score: meta.confidence_score,
+                    latencias: meta.latencias,
+                  }
+                : message,
+            ),
           );
         }
-      }
+      });
 
-      // Garante que a resposta final não fique vazia
+      if (controller.signal.aborted) return;
+
       setMessages((prev) =>
         prev.map((message) =>
           message.id === agentMessageId
             ? {
                 ...message,
-                text:
-                  resposta ||
-                  "Sem resposta disponível.",
+                text: resposta || "Sem resposta disponível.",
               }
             : message,
         ),
       );
-    } catch (error: any) {
-      // Se a mensagem do agente já foi criada,
-      // substitui o conteúdo dela pelo erro.
+
+      if (isAuthenticated && receivedConversaId) {
+        setActiveConversaId(receivedConversaId);
+        void refreshConversas({ silent: true });
+      }
+    } catch (error: unknown) {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      const errorMessage =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? `Erro ao conectar: ${error.message}`
+            : "Erro ao conectar ao servidor.";
+
       setMessages((prev) => {
         const messageExists = prev.some(
           (message) => message.id === agentMessageId,
@@ -335,10 +289,7 @@ export default function App() {
             message.id === agentMessageId
               ? {
                   ...message,
-                  text: `Erro ao conectar: ${
-                    error?.message ??
-                    "Erro desconhecido"
-                  }`,
+                  text: errorMessage,
                 }
               : message,
           );
@@ -348,113 +299,108 @@ export default function App() {
           ...prev,
           {
             id: agentMessageId,
-            text: `Erro ao conectar: ${
-              error?.message ??
-              "Erro desconhecido"
-            }`,
+            text: errorMessage,
             isUser: false,
           },
         ];
       });
     } finally {
-      setIsLoading(false);
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <ChatHeader isLoading={isLoading} />
+      <ChatHeader
+        isLoading={isLoading}
+        isDesktopSidebarOpen={isDesktopSidebarOpen}
+        onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((prev) => !prev)}
+        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+      />
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
-        <aside className="order-2 w-full rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm lg:order-1 lg:w-72">
-          <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-slate-500">
-              Modo
-            </p>
+      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
+        <ConversationSidebar
+          activeTab={activeTab}
+          isStreaming={isLoading}
+          isDesktopOpen={isDesktopSidebarOpen}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          onSelectTab={setActiveTab}
+          onNewConversation={handleNewConversation}
+          onSelectConversation={handleSelectConversation}
+          onConversationDeleted={handleConversationDeleted}
+          onLogout={handleLogout}
+        />
 
-            <h2 className="mt-3 text-xl font-semibold text-slate-900">
-              Navegação
-            </h2>
-          </div>
-
-          <div className="mt-5 space-y-2">
-            <button
-              onClick={() => setActiveTab("chat")}
-              className={`w-full rounded-3xl border px-4 py-4 text-left text-sm font-semibold transition ${
-                activeTab === "chat"
-                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-900 shadow-sm"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              Chat padrão
-            </button>
-
-            <button
-              onClick={() => setActiveTab("avaliador")}
-              className={`w-full rounded-3xl border px-4 py-4 text-left text-sm font-semibold transition ${
-                activeTab === "avaliador"
-                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-900 shadow-sm"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              Chat avaliador
-            </button>
-          </div>
-
-          <div className="mt-6 border-t border-slate-200 pt-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Meu perfil</p>
-            <p className="mt-2 text-sm font-semibold text-slate-900">
-              {profileRecord ? USER_PROFILE_LABELS[profileRecord.profile] : 'Não classificado'}
-            </p>
-            <button
-              type="button"
-              onClick={openProfileClassification}
-              className="mt-3 min-h-10 w-full rounded-xl border border-slate-200 px-3 py-2 text-left text-sm font-semibold text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-            >
-              Alterar meu perfil
-            </button>
-          </div>
-        </aside>
-
-        <main className="order-1 w-full lg:order-2 lg:min-w-0">
+        <main className="min-w-0 flex-1">
           {activeTab === "chat" ? (
-            <div className="flex h-[calc(100vh-152px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex-1 overflow-y-auto p-6">
-                <div className="space-y-6">
-                  {messages.map((message) => (
-                    <ChatMessage
-                      key={message.id}
-                      message={message.text}
-                      isUser={message.isUser}
-                      chunks={message.chunks}
-                      referencias_principais={
-                        message.referencias_principais
-                      }
-                      hallucination_flag={
-                        message.hallucination_flag
-                      }
-                    />
-                  ))}
-
-                  {isLoading && (
-                    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-5">
-                      <p className="text-slate-500">
-                        Agente SB100 está pensando...
-                      </p>
-                    </div>
-                  )}
+            <div className="flex h-[calc(100vh-140px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              {chatError && (
+                <div
+                  role="alert"
+                  className="mx-6 mt-4 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-900"
+                >
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
+                    <span>{chatError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setChatError(null)}
+                    className="text-xs font-semibold text-rose-800 underline hover:text-rose-950"
+                  >
+                    Fechar
+                  </button>
                 </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto p-6">
+                {isLoadingConversa ? (
+                  <div className="flex h-full items-center justify-center">
+                    <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-600">
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" aria-hidden="true" />
+                      <span>Carregando histórico da conversa...</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {messages.map((message) => (
+                      <ChatMessage
+                        key={message.id}
+                        message={message.text}
+                        isUser={message.isUser}
+                        chunks={message.chunks}
+                        referencias_principais={message.referencias_principais}
+                        hallucination_flag={message.hallucination_flag}
+                        confidence_score={message.confidence_score}
+                        latencias={message.latencias}
+                      />
+                    ))}
+
+                    {isLoading && (
+                      <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-5">
+                        <p className="text-slate-500">
+                          Agente SB100 está pensando...
+                        </p>
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+                )}
               </div>
 
               <div className="sticky bottom-0 border-t border-slate-200 bg-slate-50 p-5">
                 <ChatInput
                   onSendMessage={handleSendMessage}
-                  disabled={isLoading}
+                  disabled={isLoading || isLoadingConversa}
                 />
               </div>
             </div>
           ) : (
-            <div className="h-[calc(100vh-152px)] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="h-[calc(100vh-140px)] overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
               <EvaluatorChat />
             </div>
           )}

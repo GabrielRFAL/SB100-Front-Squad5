@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './app/App';
+import { AuthProvider } from './app/auth/AuthContext';
+import { ConversationsProvider } from './app/conversations/ConversationsContext';
 import SandboxApp from './app/sandbox/SandboxApp';
 import { isSandboxEnabled } from './app/sandbox/access';
 import { ResponseModeProvider } from './app/response-mode/ResponseModeContext';
@@ -19,6 +21,18 @@ const Root = isSandboxRoute ? (sandboxEnabled ? SandboxApp : SandboxUnavailable)
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isSandboxRoute ? <Root /> : <UserProfileProvider><ResponseModeProvider><Root /></ResponseModeProvider></UserProfileProvider>}
+    {isSandboxRoute ? (
+      <Root />
+    ) : (
+      <UserProfileProvider>
+        <ResponseModeProvider>
+          <AuthProvider>
+            <ConversationsProvider>
+              <Root />
+            </ConversationsProvider>
+          </AuthProvider>
+        </ResponseModeProvider>
+      </UserProfileProvider>
+    )}
   </React.StrictMode>
 );

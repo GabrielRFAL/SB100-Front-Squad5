@@ -14,20 +14,16 @@ import {
 } from './ui/dialog';
 import { Badge } from './ui/badge';
 
-interface Chunk {
-  id: string;
-  file: string;
-  score: number;
-  chunk_index: number;
-  preview: string;
-}
+import type { ChatChunk, Latencias } from '../conversations/types';
 
 interface ChatMessageProps {
   message: string;
   isUser: boolean;
-  chunks?: Chunk[];
+  chunks?: ChatChunk[];
   referencias_principais?: string[];
   hallucination_flag?: number;
+  confidence_score?: number;
+  latencias?: Latencias;
 }
 
 const truncatePreview = (preview: string, maxLength = 120) => {
@@ -41,7 +37,9 @@ export function ChatMessage({
   isUser,
   chunks,
   referencias_principais,
-  hallucination_flag
+  hallucination_flag,
+  confidence_score,
+  latencias,
 }: ChatMessageProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -202,20 +200,34 @@ export function ChatMessage({
 
           </div>
 
-          {/* INDICADOR DE ALUCINAÇÃO */}
-          {hallucination_flag !== undefined && (
-            <div className="mt-4">
-              <Badge
-                className={
-                  hallucination_flag === 0
-                    ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
-                    : 'bg-rose-100 text-rose-900 border-rose-200'
-                }
-              >
-                {hallucination_flag === 0
-                  ? 'Sem possível alucinação'
-                  : 'Possível alucinação'}
-              </Badge>
+          {/* INDICADORES DE ALUCINAÇÃO, CONFIANÇA E LATÊNCIA */}
+          {(hallucination_flag !== undefined ||
+            confidence_score !== undefined ||
+            latencias?.total_s !== undefined) && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {hallucination_flag !== undefined && (
+                <Badge
+                  className={
+                    hallucination_flag === 0
+                      ? 'border-emerald-200 bg-emerald-100 text-emerald-900'
+                      : 'border-rose-200 bg-rose-100 text-rose-900'
+                  }
+                >
+                  {hallucination_flag === 0
+                    ? 'Sem possível alucinação'
+                    : 'Possível alucinação'}
+                </Badge>
+              )}
+              {confidence_score !== undefined && (
+                <Badge className="border-slate-200 bg-slate-100 text-slate-700">
+                  Confiança: {Math.round(confidence_score * 100)}%
+                </Badge>
+              )}
+              {latencias?.total_s !== undefined && (
+                <Badge className="border-slate-200 bg-slate-50 text-slate-600">
+                  {latencias.total_s.toFixed(1)}s
+                </Badge>
+              )}
             </div>
           )}
         </div>
