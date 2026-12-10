@@ -81,25 +81,40 @@ await waitFor(
 
 await evaluate("localStorage.removeItem('user_profile')");
 await reload();
-await waitFor("document.querySelector('[role=dialog]') !== null", 'O modal não abriu no primeiro acesso.');
+await waitFor(
+  "document.querySelector('[role=dialog]')?.textContent.includes('Bem-vindo ao Agente SB100')",
+  'As boas-vindas não abriram no primeiro acesso sem sessão.',
+);
+
+// Fechar as boas-vindas (Esc) equivale a entrar como visitante.
+await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+await waitFor("document.querySelector('[role=dialog]') === null", 'Escape não fechou as boas-vindas.');
+assert.equal(await evaluate("JSON.parse(localStorage.getItem('user_profile')).profile"), 'visitante');
+assert.equal(await evaluate("JSON.parse(localStorage.getItem('user_profile')).classificationMethod"), 'visitor');
+
+// Sem backend no E2E não há login; a classificação é exercida por "Alterar meu perfil".
+// (O modal obrigatório após login/cadastro é coberto por src/app/access/WelcomeFlow.test.tsx.)
+await clickButton('Alterar meu perfil');
 await waitFor(
   "document.activeElement?.tagName === 'H2' && document.activeElement.textContent.includes('Qual é sua principal relação')",
   'O foco inicial não foi enviado à pergunta atual.',
 );
 
-await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
-await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
-assert.equal(await evaluate("document.querySelector('[role=dialog]') !== null"), true, 'Escape fechou o fluxo obrigatório.');
-
 await clickButton('Trabalho com produção agrícola, propriedades rurais ou cooperativas.');
 await clickButton('Produção ou gestão de uma propriedade rural.');
 await clickButton('Em uma propriedade rural própria ou administrada.');
 await clickButton('Resolver dúvidas e problemas relacionados à produção agrícola.');
+await clickButton('Sou responsável diretamente pela produção ou gestão agrícola.');
 await waitFor(
   "document.activeElement?.tagName === 'H2' && document.activeElement.textContent.includes('Seu perfil foi identificado')",
   'O foco não acompanhou a tela de confirmação.',
 );
-assert.equal(await evaluate("localStorage.getItem('user_profile')"), null, 'O perfil foi salvo antes da confirmação.');
+assert.equal(
+  await evaluate("JSON.parse(localStorage.getItem('user_profile')).profile"),
+  'visitante',
+  'O perfil foi alterado antes da confirmação.',
+);
 await clickButton('Confirmar e continuar');
 await waitFor("document.querySelector('[role=dialog]') === null", 'O modal não fechou após confirmar.');
 assert.equal(
@@ -134,7 +149,7 @@ assert.equal(await evaluate("JSON.parse(localStorage.getItem('user_profile')).pr
 assert.equal(await evaluate("document.body.textContent.includes('Empresa')"), true, 'A interface não sincronizou o perfil alterado.');
 
 await clickButton('Alterar meu perfil');
-await clickButton('Prefiro explorar a plataforma como visitante');
+await clickButton('Quero apenas conhecer a plataforma.');
 assert.equal(await evaluate("JSON.parse(localStorage.getItem('user_profile')).profile"), 'visitante');
 assert.equal(await evaluate("JSON.parse(localStorage.getItem('user_profile')).classificationMethod"), 'visitor');
 await reload();
@@ -142,7 +157,10 @@ assert.equal(await evaluate("document.querySelector('[role=dialog]') === null"),
 
 await evaluate("localStorage.setItem('user_profile', '{corrompido')");
 await reload();
-await waitFor("document.querySelector('[role=dialog]') !== null", 'Dado corrompido não reabriu a classificação.');
+await waitFor(
+  "document.querySelector('[role=dialog]')?.textContent.includes('Bem-vindo ao Agente SB100')",
+  'Dado corrompido não reabriu as boas-vindas.',
+);
 
 await command('Emulation.setDeviceMetricsOverride', {
   width: 375,
