@@ -1,4 +1,4 @@
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Circle, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import logo from "../../assets/LogoSB100-semfundo.png";
 
 interface ChatHeaderProps {
@@ -54,8 +54,15 @@ export function ChatHeader({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-600">
-              {isLoading ? 'Agente SB100 pensando...' : 'Pronto para responder sua pergunta.'}
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+            >
+              <Circle
+                className={`h-2.5 w-2.5 fill-current ${isLoading ? "animate-pulse text-amber-500" : "text-emerald-600"}`}
+                aria-hidden="true"
+              />
+              {isLoading ? "Digitando..." : "Online"}
             </div>
             {children}
           </div>
