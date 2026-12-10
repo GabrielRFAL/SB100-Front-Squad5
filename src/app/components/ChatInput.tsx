@@ -56,7 +56,7 @@ export function ChatInput({ onSendMessage, disabled = false, suggestions = [] }:
         <button
           type="submit"
           disabled={!input.trim() || disabled}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-[#4b633d] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3f5230] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-[#4b633d] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3f5230] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
         >
           Enviar
         </button>

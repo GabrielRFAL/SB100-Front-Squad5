@@ -452,7 +452,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setChatError(null)}
-                    className="text-xs font-semibold text-rose-800 underline hover:text-rose-950"
+                    className="rounded text-xs font-semibold text-rose-800 underline hover:text-rose-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                   >
                     Fechar
                   </button>

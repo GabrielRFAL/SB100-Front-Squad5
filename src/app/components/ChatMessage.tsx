@@ -98,7 +98,7 @@ export function ChatMessage({
   return (
     <div className="flex justify-start mb-8">
       <div className="max-w-4xl w-full">
-        <div className="bg-white border border-gray-200 px-6 py-4 rounded-3xl rounded-tl-md shadow-sm">
+        <div className="bg-white border border-slate-200 px-6 py-4 rounded-3xl rounded-tl-md shadow-sm">
 
           {/* RESPOSTA DO AGENTE */}
           <div className="text-gray-800 leading-relaxed">
@@ -284,7 +284,8 @@ export function ChatMessage({
           >
             <DialogTrigger asChild>
               <button
-                className="mt-3 ml-6 px-4 py-1.5 text-sm bg-[#059669] text-white rounded-full hover:bg-[#047857] transition-colors"
+                type="button"
+                className="mt-3 ml-6 px-4 py-1.5 text-sm bg-[#059669] text-white rounded-full hover:bg-[#047857] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
               >
                 Referências
               </button>
@@ -353,7 +354,10 @@ export function ChatMessage({
               </div>
 
               <DialogClose asChild>
-                <button className="mt-6 w-full rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 flex-shrink-0">
+                <button
+                  type="button"
+                  className="mt-6 w-full rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
                   Fechar
                 </button>
               </DialogClose>
