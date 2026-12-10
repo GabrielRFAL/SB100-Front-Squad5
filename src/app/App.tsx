@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, CircleHelp, Loader2 } from "lucide-react";
 
 import {
   ApiError,
@@ -14,6 +14,15 @@ import { ChatInput } from "./components/ChatInput";
 import { ChatMessage } from "./components/ChatMessage";
 import { ConversationSidebar } from "./components/ConversationSidebar";
 import EvaluatorChat from "./components/EvaluatorChat";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./components/ui/dialog";
 import { useConversations } from "./conversations/ConversationsContext";
 import {
   mapApiMessagesToChatMessages,
@@ -346,6 +355,91 @@ export default function App() {
         <main className="min-w-0 flex-1">
           {activeTab === "chat" ? (
             <div className="flex h-[calc(100vh-140px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                      Conversa principal
+                    </p>
+                    <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
+                      Pergunte ao Agente SB100
+                    </h2>
+                    <p className="mt-1 hidden text-sm text-slate-500 sm:block">
+                      Explore recomendações do Boletim 100 IAC com linguagem simples e fontes rastreáveis.
+                    </p>
+                  </div>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Ajuda: como usar o Agente SB100"
+                        title="Como usar o Agente SB100"
+                        className="shrink-0 rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      >
+                        <CircleHelp className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-h-[85vh] overflow-y-auto border-slate-200 bg-white sm:max-w-xl">
+                      <DialogHeader className="text-left">
+                        <DialogTitle className="text-emerald-900">
+                          Como usar o Agente SB100
+                        </DialogTitle>
+                        <DialogDescription>
+                          Um guia rápido para fazer perguntas e interpretar as respostas.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-5 text-sm leading-relaxed text-slate-700">
+                        <section>
+                          <h3 className="font-semibold text-slate-900">1. Faça uma pergunta</h3>
+                          <p className="mt-1">
+                            Digite sua dúvida no campo inferior ou escolha uma das sugestões. Quanto mais
+                            contexto você fornecer, mais útil tende a ser a resposta.
+                          </p>
+                        </section>
+                        <section>
+                          <h3 className="font-semibold text-slate-900">2. Explore a resposta</h3>
+                          <p className="mt-1">
+                            O agente pode explicar recomendações do Boletim 100 IAC, ajudar a interpretar
+                            análises de solo, comparar práticas agrícolas e organizar informações técnicas.
+                          </p>
+                        </section>
+                        <section>
+                          <h3 className="font-semibold text-slate-900">3. Continue a conversa</h3>
+                          <p className="mt-1">
+                            Faça perguntas complementares para aprofundar o tema. Ao entrar com sua conta,
+                            suas conversas ficam salvas no histórico da barra lateral (no celular, pelo
+                            botão de menu), onde você pode reabri-las ou excluí-las.
+                          </p>
+                        </section>
+                        <section className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                          <h3 className="font-semibold text-emerald-900">Exemplos de perguntas</h3>
+                          <ul className="mt-2 list-disc space-y-1 pl-5">
+                            <li>Como interpretar uma análise de solo?</li>
+                            <li>Qual a recomendação de calagem para citros?</li>
+                            <li>Quais informações são necessárias para calcular a necessidade de calagem?</li>
+                          </ul>
+                        </section>
+                        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                          <h3 className="font-semibold">Importante</h3>
+                          <p className="mt-1">
+                            Consulte as fontes exibidas ao final das respostas e use seu conhecimento técnico
+                            para validar recomendações antes de tomar decisões no campo.
+                          </p>
+                        </section>
+                      </div>
+                      <DialogClose asChild>
+                        <button
+                          type="button"
+                          className="w-full rounded-2xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                        >
+                          Entendi
+                        </button>
+                      </DialogClose>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+
               {chatError && (
                 <div
                   role="alert"
