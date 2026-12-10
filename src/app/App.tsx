@@ -32,6 +32,12 @@ const initialMessages: ChatMessageItem[] = [
   },
 ];
 
+const questionSuggestions = [
+  "Como interpretar uma análise de solo?",
+  "Qual a recomendação de calagem para citros?",
+  "Qual a dose anual de boro para laranjeira?",
+];
+
 export default function App() {
   const { profileRecord } = useUserProfile();
   const { responseMode } = useResponseMode();
@@ -396,6 +402,7 @@ export default function App() {
                 <ChatInput
                   onSendMessage={handleSendMessage}
                   disabled={isLoading || isLoadingConversa}
+                  suggestions={questionSuggestions}
                 />
               </div>
             </div>

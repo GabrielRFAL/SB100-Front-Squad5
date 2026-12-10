@@ -1,0 +1,36 @@
+{
+  "calagemCitros": [
+    {
+      "tipo": "token",
+      "conteudo": "Para citros, a calagem deve elevar a saturação por bases do solo a **70%**. "
+    },
+    {
+      "tipo": "token",
+      "conteudo": "Aplique o calcário de preferência dolomítico, com antecedência mínima de 60 dias ao plantio."
+    },
+    {
+      "tipo": "metadata",
+      "referencias_principais": ["RAIJ, B. van et al. Boletim Técnico 100. Campinas: IAC, 1997."],
+      "chunks": [
+        {
+          "id": "b100-citros-03",
+          "score": 0.87,
+          "file": "boletim100_frutiferas.pdf",
+          "chunk_index": 3,
+          "preview": "Citros: aplicar calcário para elevar a saturação por bases a 70% e o teor de magnésio a um mínimo de 9 mmolc/dm3."
+        }
+      ],
+      "hallucination_flag": 0,
+      "confidence_score": 0.86,
+      "latencias": {
+        "vetorizacao_s": 0.4,
+        "recuperacao_s": 0.7,
+        "ttft_s": 1.9,
+        "geracao_s": 9.8,
+        "judge_s": 4.1,
+        "metricas_s": 5.2,
+        "total_s": 15.6
+      }
+    }
+  ]
+}
