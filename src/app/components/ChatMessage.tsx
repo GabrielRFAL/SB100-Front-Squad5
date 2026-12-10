@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Download, Share2, ThumbsDown, ThumbsUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -24,7 +25,11 @@ interface ChatMessageProps {
   hallucination_flag?: number;
   confidence_score?: number;
   latencias?: Latencias;
+  /** Exibe compartilhar, baixar e avaliar. Desligado na boas-vindas e durante o streaming. */
+  showActions?: boolean;
 }
+
+type Feedback = 'positive' | 'negative';
 
 const truncatePreview = (preview: string, maxLength = 120) => {
   return preview.length > maxLength
@@ -40,8 +45,41 @@ export function ChatMessage({
   hallucination_flag,
   confidence_score,
   latencias,
+  showActions = false,
 }: ChatMessageProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [actionStatus, setActionStatus] = useState<string | null>(null);
+
+  async function shareResponse() {
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: 'Resposta do Agente SB100', text: message });
+        setActionStatus('Resposta compartilhada.');
+        return;
+      }
+      if (!navigator.clipboard) {
+        throw new Error('Área de transferência indisponível.');
+      }
+      await navigator.clipboard.writeText(message);
+      setActionStatus('Resposta copiada para a área de transferência.');
+    } catch (error) {
+      // O usuário fechou a folha de compartilhamento: não é um erro.
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setActionStatus('Não foi possível compartilhar a resposta.');
+    }
+  }
+
+  function downloadResponse() {
+    const url = URL.createObjectURL(new Blob([message], { type: 'text/markdown;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'resposta-sb100.md';
+    anchor.click();
+    // Libera a URL depois que o navegador iniciou o download.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setActionStatus('Resposta baixada.');
+  }
 
   if (isUser) {
     return (
@@ -322,6 +360,58 @@ export function ChatMessage({
 
             </DialogContent>
           </Dialog>
+        )}
+
+        {/* AÇÕES DA RESPOSTA */}
+        {showActions && (
+          <div className="mt-4 space-y-3 border-t border-slate-100 px-2 pt-3">
+            <div role="group" aria-label="Ações da resposta" className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void shareResponse()}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <Share2 className="h-4 w-4" aria-hidden="true" />
+                Compartilhar
+              </button>
+              <button
+                type="button"
+                onClick={downloadResponse}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Baixar resposta
+              </button>
+              <span role="status" className="text-xs text-emerald-700">
+                {actionStatus}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span>Esta resposta ajudou?</span>
+              <button
+                type="button"
+                aria-label="Sim, esta resposta ajudou"
+                aria-pressed={feedback === 'positive'}
+                onClick={() => setFeedback('positive')}
+                className={`rounded-full p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${feedback === 'positive' ? 'bg-emerald-100 text-emerald-800' : 'hover:bg-slate-100'}`}
+              >
+                <ThumbsUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Não, esta resposta não ajudou"
+                aria-pressed={feedback === 'negative'}
+                onClick={() => setFeedback('negative')}
+                className={`rounded-full p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${feedback === 'negative' ? 'bg-rose-100 text-rose-800' : 'hover:bg-slate-100'}`}
+              >
+                <ThumbsDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span role="status" className="text-emerald-700">
+                {feedback && 'Obrigado pelo retorno.'}
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -24,9 +24,11 @@ import { useResponseMode } from "./response-mode/ResponseModeContext";
 import { readNdjsonStream } from "./streaming";
 import { useUserProfile } from "./user-profile/UserProfileContext";
 
+const WELCOME_MESSAGE_ID = "welcome-1";
+
 const initialMessages: ChatMessageItem[] = [
   {
-    id: "welcome-1",
+    id: WELCOME_MESSAGE_ID,
     text: "Olá! Sou o Agente SB100, seu assistente científico. Como posso ajudá-lo hoje?",
     isUser: false,
   },
@@ -373,9 +375,14 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {messages.map((message) => (
+                    {messages.map((message, index) => (
                       <ChatMessage
                         key={message.id}
+                        showActions={
+                          !message.isUser &&
+                          message.id !== WELCOME_MESSAGE_ID &&
+                          !(isLoading && index === messages.length - 1)
+                        }
                         message={message.text}
                         isUser={message.isUser}
                         chunks={message.chunks}
