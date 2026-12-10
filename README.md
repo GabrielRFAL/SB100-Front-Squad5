@@ -97,12 +97,17 @@ O build é gerado em `dist/`, e o preview também usa a porta 4173 por padrão.
 ```bash
 npm test
 npm run type-check
+npm run type-check:test
+npm run lint
+npm run format:check
 npm run build
 ```
 
-- `npm test`: testes unitários (cliente HTTP, autenticação, conversas/metadados de stream, parser NDJSON, modo de resposta, sandbox e árvore/persistência de perfil).
-- `npm run type-check`: verificação TypeScript do grafo ativo da aplicação.
-- O projeto não possui script de lint.
+- `npm test`: roda `test:unit` e `test:ui`.
+- `npm run test:unit`: testes unitários `*.test.ts` com o runner nativo do Node (cliente HTTP, autenticação, conversas/metadados de stream, parser NDJSON, modo de resposta, sandbox e árvore/persistência de perfil).
+- `npm run test:ui`: testes de interface `*.test.tsx` com Vitest, jsdom, Testing Library e MSW (configuração em `vitest.config.ts` e `src/test/`).
+- `npm run type-check` / `npm run type-check:test`: verificação TypeScript do grafo ativo da aplicação e dos testes.
+- `npm run lint` / `npm run format:check`: ESLint e Prettier em modo de verificação. O código anterior à adoção dessas ferramentas ainda tem pendências.
 
 ### Teste E2E do perfil
 

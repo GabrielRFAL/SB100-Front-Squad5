@@ -1,0 +1,18 @@
+{
+  "loginSucesso": {
+    "access_token": "token-ficticio-de-teste",
+    "token_type": "bearer",
+    "usuario": {
+      "id": "8f1c2b7e-0d3a-4c55-9a61-3b2e7d9f0a11",
+      "nome": "Maria Oliveira",
+      "email": "maria.oliveira@exemplo.com",
+      "criado_em": "2026-11-20T13:45:00Z"
+    }
+  },
+  "loginCredenciaisInvalidas": {
+    "detail": "Credenciais inválidas."
+  },
+  "conversasVazia": {
+    "conversas": []
+  }
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildSandboxRequest, validateSandboxConfig } from './config.ts';
-import { createStructuredLog, sanitizeLogMessage } from './logging.ts';
+import { createStructuredLog, sanitizeLogMessage, type SandboxLogEvent } from './logging.ts';
 import { runSandboxGeneration } from './client.ts';
 
 test('monta payload somente com parâmetros suportados', () => {
@@ -33,7 +33,7 @@ test('faz retry em 503 e preserva o sample_id nos eventos', async () => {
     new Response('temporarily unavailable', { status: 503 }),
     new Response('data: primeiro\n\ndata: segundo\n\n', { status: 200 }),
   ];
-  const events: Array<Record<string, unknown>> = [];
+  const events: SandboxLogEvent[] = [];
 
   const result = await runSandboxGeneration({
     baseUrl: 'https://example.test',
