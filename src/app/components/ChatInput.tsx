@@ -47,10 +47,10 @@ export function ChatInput({ onSendMessage, disabled = false, suggestions = [] }:
           onChange={(e) => setInput(e.target.value)}
           aria-label="Digite sua pergunta"
           placeholder="Digite sua pergunta..."
-          className="w-full rounded-full border border-slate-200 bg-slate-100 py-3 pl-4 pr-[190px] text-sm text-slate-900 shadow-sm transition-colors focus:border-slate-400 focus:bg-white focus:outline-none sm:pr-[220px]"
+          className="w-full rounded-full border border-slate-200 bg-slate-100 py-3 pl-4 pr-[120px] text-sm text-slate-900 shadow-sm transition-colors focus:border-slate-400 focus:bg-white focus:outline-none sm:pr-[220px]"
           disabled={disabled}
         />
-        <div className="absolute inset-y-0 right-[78px] flex items-center">
+        <div className="absolute inset-y-0 right-[88px] flex items-center sm:right-[78px]">
           <ResponseModeSelector compact />
         </div>
         <button
