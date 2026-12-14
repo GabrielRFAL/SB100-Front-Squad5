@@ -68,8 +68,8 @@ test('listExperimentos e listExperimentRuns enviam ngrok header e Bearer quando 
     if (url.endsWith('/mlflow/experimentos')) {
       return new Response(
         JSON.stringify({
-          escala: { errada: 0, incompleta: 1, correta: 3 },
-          pontos_max_por_item: 3,
+          escala: { correta: 10, interpretacao_diferente: 7, incompleta: 5, errada: 3, sem_contexto: 3 },
+          pontos_max_por_item: 10,
           experimentos: [
             {
               experiment_id: '10',
@@ -100,7 +100,7 @@ test('listExperimentos e listExperimentRuns enviam ngrok header e Bearer quando 
         experiment_id: '10',
         experiment_name: 'Baseline',
         modelos: ['llama3.1:8b'],
-        escala: { errada: 0, incompleta: 1, correta: 3 },
+        escala: { correta: 10, interpretacao_diferente: 7, incompleta: 5, errada: 3, sem_contexto: 3 },
         resumo: {
           total_runs: 1,
           avaliadas: 0,
@@ -163,7 +163,7 @@ test('salvarAvaliacaoRun (PUT), removerAvaliacaoRun (DELETE) e avaliarExperiment
           avaliacao: {
             run_id: 'run-1',
             status: 'correta',
-            pontos: 3,
+            pontos: 10,
             observacao: 'Ótima',
             avaliado_por: 'user@sb100.org',
             atualizado_em: '2026-01-01T02:00:00Z',
@@ -174,8 +174,8 @@ test('salvarAvaliacaoRun (PUT), removerAvaliacaoRun (DELETE) e avaliarExperiment
             erradas: 0,
             incompletas: 0,
             corretas: 1,
-            pontos_atingidos: 3,
-            pontos_possiveis: 3,
+            pontos_atingidos: 10,
+            pontos_possiveis: 10,
             porcentagem: 100,
           },
         }),
@@ -201,8 +201,8 @@ test('salvarAvaliacaoRun (PUT), removerAvaliacaoRun (DELETE) e avaliarExperiment
           erradas: 0,
           incompletas: 0,
           corretas: 1,
-          pontos_atingidos: 3,
-          pontos_possiveis: 3,
+          pontos_atingidos: 10,
+          pontos_possiveis: 10,
           porcentagem: 100,
         },
       }),
@@ -222,7 +222,7 @@ test('salvarAvaliacaoRun (PUT), removerAvaliacaoRun (DELETE) e avaliarExperiment
     'tok-1',
     { baseUrl: 'http://localhost:8000', fetchImpl: fetchMock },
   );
-  assert.equal(saved.avaliacao.pontos, 3);
+  assert.equal(saved.avaliacao.pontos, 10);
 
   await removerAvaliacaoRun('run-1', 'tok-1', {
     baseUrl: 'http://localhost:8000',
@@ -255,8 +255,8 @@ test('exportExperimentCsv e getComparativo retornam blob/filename e comparativo 
     return new Response(
       JSON.stringify({
         agrupar_por: 'experimento',
-        escala: { errada: 0, incompleta: 1, correta: 3 },
-        pontos_max_por_item: 3,
+        escala: { correta: 10, interpretacao_diferente: 7, incompleta: 5, errada: 3, sem_contexto: 3 },
+        pontos_max_por_item: 10,
         itens: [
           {
             id: 'exp1',
@@ -324,7 +324,7 @@ test('salvarAvaliacaoRun aceita status sem_contexto e preserva contador no resum
           incompletas: 0,
           corretas: 0,
           pontos_atingidos: 0,
-          pontos_possiveis: 3,
+          pontos_possiveis: 10,
           porcentagem: 0,
         },
       }),

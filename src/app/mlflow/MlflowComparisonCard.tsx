@@ -234,11 +234,18 @@ export function MlflowComparisonCard({
         className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8"
       >
         <div className="flex items-center justify-between gap-4">
-          <h3 className="text-lg font-semibold tracking-tight text-white">
-            {agruparPor === 'modelo'
-              ? 'Pontuação por modelo'
-              : 'Pontuação dos testes'}
-          </h3>
+          <div>
+            <h3 className="text-lg font-semibold tracking-tight text-white">
+              {agruparPor === 'modelo'
+                ? 'Pontuação por modelo'
+                : 'Pontuação dos testes'}
+            </h3>
+            {comparativo?.escala && (
+              <p className="mt-1 text-xs text-slate-400">
+                Escala: Correta ({comparativo.escala.correta}) · Interpretação diferente ({comparativo.escala.interpretacao_diferente}) · Incompleta ({comparativo.escala.incompleta}) · Errada ({comparativo.escala.errada}) · Sem contexto ({comparativo.escala.sem_contexto})
+              </p>
+            )}
+          </div>
           {isLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
@@ -312,10 +319,11 @@ export function MlflowComparisonCard({
                       </span>
                       <span
                         className="text-slate-400"
-                        title={`${item.corretas} corretas, ${item.incompletas} incompletas, ${item.sem_contexto ?? 0} sem contexto na base, ${item.erradas} erradas`}
+                        title={`${item.corretas} corretas, ${item.interpretacoes_diferentes ?? 0} interpretações diferentes, ${item.incompletas} incompletas, ${item.sem_contexto ?? 0} sem contexto, ${item.erradas} erradas`}
                       >
-                        {item.corretas} corretas · {item.incompletas} incompletas ·{' '}
-                        {item.sem_contexto ?? 0} sem contexto · {item.erradas} erradas (
+                        {item.corretas} corretas · {item.interpretacoes_diferentes ?? 0} interpretações diferentes ·{' '}
+                        {item.incompletas} incompletas · {item.sem_contexto ?? 0} sem contexto ·{' '}
+                        {item.erradas} erradas (
                         {item.avaliadas}/{item.total_runs} avaliadas)
                       </span>
                     </div>

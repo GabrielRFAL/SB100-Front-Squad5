@@ -17,11 +17,19 @@ import { formatPercentPtBr } from './formatters';
 import type {
   AvaliacaoStatus,
   AvaliarAutoResponse,
+  EscalaPontuacao,
   MlflowRun,
   MlflowRunsResponse,
 } from './types';
 
-type RunFilter = 'todas' | 'pendentes' | 'correta' | 'incompleta' | 'sem_contexto' | 'errada';
+type RunFilter =
+  | 'todas'
+  | 'pendentes'
+  | 'correta'
+  | 'interpretacao_diferente'
+  | 'incompleta'
+  | 'sem_contexto'
+  | 'errada';
 
 interface MlflowRunEvaluatorProps {
   runsData: MlflowRunsResponse | null;
@@ -41,27 +49,24 @@ interface MlflowRunEvaluatorProps {
   onRemoveRunEvaluation: (run: MlflowRun) => Promise<void>;
 }
 
-const STATUS_BADGE_MAP: Record<
-  AvaliacaoStatus,
-  { label: string; className: string }
-> = {
-  correta: {
-    label: 'Correta (3 pts)',
-    className: 'border-emerald-200 bg-emerald-100 text-emerald-900',
-  },
-  incompleta: {
-    label: 'Incompleta (1 pt)',
-    className: 'border-amber-200 bg-amber-100 text-amber-900',
-  },
-  sem_contexto: {
-    label: 'Sem contexto na base (0 pts)',
-    className: 'border-indigo-200 bg-indigo-50 text-indigo-900',
-  },
-  errada: {
-    label: 'Errada (0 pts)',
-    className: 'border-rose-200 bg-rose-100 text-rose-900',
-  },
+const STATUS_BADGE_CLASSES: Record<AvaliacaoStatus, string> = {
+  correta: 'border-emerald-200 bg-emerald-100 text-emerald-900',
+  interpretacao_diferente: 'border-sky-200 bg-sky-100 text-sky-900',
+  incompleta: 'border-amber-200 bg-amber-100 text-amber-900',
+  sem_contexto: 'border-indigo-200 bg-indigo-50 text-indigo-900',
+  errada: 'border-rose-200 bg-rose-100 text-rose-900',
 };
+
+function getStatusLabel(status: AvaliacaoStatus, escala: EscalaPontuacao): string {
+  const labels: Record<AvaliacaoStatus, string> = {
+    correta: 'Correta',
+    interpretacao_diferente: 'Interpretação diferente',
+    incompleta: 'Incompleta',
+    sem_contexto: 'Sem contexto',
+    errada: 'Errada',
+  };
+  return `${labels[status]} (${escala[status]} pts)`;
+}
 
 export function MlflowRunEvaluator({
   runsData,
@@ -111,7 +116,7 @@ export function MlflowRunEvaluator({
           Selecione um experimento à esquerda
         </p>
         <p className="mt-1 max-w-md text-sm text-slate-500">
-          Visualize as runs, avalie manualmente como Errada (0), Incompleta (1) ou Correta (3), ou rode a avaliação automática com GPT-OSS-120B.
+          Visualize as runs, escolha uma das cinco classificações ou rode a avaliação automática com GPT-OSS-120B.
         </p>
       </div>
     );
@@ -127,11 +132,14 @@ export function MlflowRunEvaluator({
   });
 
   const semContextoCount = resumo.sem_contexto ?? 0;
+  const interpretacoesDiferentesCount = resumo.interpretacoes_diferentes ?? 0;
+  const escala = runsData.escala;
 
   const filterOptions: Array<{ id: RunFilter; label: string; count: number }> = [
     { id: 'todas', label: 'Todas', count: runs.length },
     { id: 'pendentes', label: 'Pendentes', count: pendentesCount },
     { id: 'correta', label: 'Corretas', count: resumo.corretas },
+    { id: 'interpretacao_diferente', label: 'Interpretações diferentes', count: interpretacoesDiferentesCount },
     { id: 'incompleta', label: 'Incompletas', count: resumo.incompletas },
     { id: 'sem_contexto', label: 'Sem contexto', count: semContextoCount },
     { id: 'errada', label: 'Erradas', count: resumo.erradas },
@@ -209,18 +217,26 @@ export function MlflowRunEvaluator({
         </div>
 
         {/* Métricas do resumo ao vivo */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
-              Corretas (3 pts)
+              Corretas ({escala.correta} pts)
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums text-emerald-900">
               {resumo.corretas}
             </p>
           </div>
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-800">
+              Interpretações diferentes ({escala.interpretacao_diferente} pts)
+            </p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-sky-900">
+              {interpretacoesDiferentesCount}
+            </p>
+          </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
-              Incompletas (1 pt)
+              Incompletas ({escala.incompleta} pts)
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums text-amber-900">
               {resumo.incompletas}
@@ -228,7 +244,7 @@ export function MlflowRunEvaluator({
           </div>
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-800">
-              Sem contexto (0 pts)
+              Sem contexto ({escala.sem_contexto} pts)
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums text-indigo-900">
               {semContextoCount}
@@ -236,7 +252,7 @@ export function MlflowRunEvaluator({
           </div>
           <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-800">
-              Erradas (0 pts)
+              Erradas ({escala.errada} pts)
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums text-rose-900">
               {resumo.erradas}
@@ -335,8 +351,8 @@ export function MlflowRunEvaluator({
                       {run.modelo || run.run_name}
                     </span>
                     {currentStatus ? (
-                      <Badge className={STATUS_BADGE_MAP[currentStatus].className}>
-                        {STATUS_BADGE_MAP[currentStatus].label}
+                      <Badge className={STATUS_BADGE_CLASSES[currentStatus]}>
+                        {getStatusLabel(currentStatus, escala)}
                       </Badge>
                     ) : (
                       <Badge className="border-slate-200 bg-slate-100 text-slate-600">
@@ -457,7 +473,20 @@ export function MlflowRunEvaluator({
                               : 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
                           }`}
                         >
-                          Correta (3)
+                          Correta ({escala.correta})
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => onSaveRunEvaluation(run, 'interpretacao_diferente', draftObs)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 disabled:opacity-50 ${
+                            currentStatus === 'interpretacao_diferente'
+                              ? 'border-sky-600 bg-sky-600 text-white shadow-sm'
+                              : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                          }`}
+                        >
+                          Interpretação diferente ({escala.interpretacao_diferente})
                         </button>
 
                         <button
@@ -470,7 +499,7 @@ export function MlflowRunEvaluator({
                               : 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
                           }`}
                         >
-                          Incompleta (1)
+                          Incompleta ({escala.incompleta})
                         </button>
 
                         <button
@@ -484,7 +513,7 @@ export function MlflowRunEvaluator({
                               : 'border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100'
                           }`}
                         >
-                          Sem contexto (0)
+                          Sem contexto ({escala.sem_contexto})
                         </button>
 
                         <button
@@ -497,7 +526,7 @@ export function MlflowRunEvaluator({
                               : 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100'
                           }`}
                         >
-                          Errada (0)
+                          Errada ({escala.errada})
                         </button>
 
                         {isSaving && (

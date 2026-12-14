@@ -1,11 +1,17 @@
-export type AvaliacaoStatus = 'errada' | 'sem_contexto' | 'incompleta' | 'correta';
+export type AvaliacaoStatus =
+  | 'correta'
+  | 'interpretacao_diferente'
+  | 'incompleta'
+  | 'errada'
+  | 'sem_contexto';
 
 export type ComparativoAgrupamento = 'experimento' | 'modelo';
 
 export interface EscalaPontuacao {
   errada: number;
-  sem_contexto?: number;
+  sem_contexto: number;
   incompleta: number;
+  interpretacao_diferente: number;
   correta: number;
 }
 
@@ -14,6 +20,7 @@ export interface ResumoAvaliacao {
   avaliadas: number;
   erradas: number;
   sem_contexto?: number;
+  interpretacoes_diferentes?: number;
   incompletas: number;
   corretas: number;
   pontos_atingidos: number;
@@ -123,6 +130,7 @@ export interface ComparativoItem {
   avaliadas: number;
   erradas: number;
   sem_contexto?: number;
+  interpretacoes_diferentes?: number;
   incompletas: number;
   corretas: number;
   pontos_atingidos: number;

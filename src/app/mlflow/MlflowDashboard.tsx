@@ -21,6 +21,7 @@ import type {
   AvaliarAutoResponse,
   ComparativoAgrupamento,
   ComparativoResponse,
+  EscalaPontuacao,
   MlflowExperimento,
   MlflowRun,
   MlflowRunsResponse,
@@ -55,6 +56,14 @@ export function MlflowDashboard() {
   const [comparativo, setComparativo] = useState<ComparativoResponse | null>(null);
   const [isLoadingComparativo, setIsLoadingComparativo] = useState(false);
   const [comparativoError, setComparativoError] = useState<string | null>(null);
+  const [escalaExperimentos, setEscalaExperimentos] = useState<EscalaPontuacao>({
+    correta: 10,
+    interpretacao_diferente: 7,
+    incompleta: 5,
+    errada: 3,
+    sem_contexto: 3,
+  });
+  const [pontosMaxPorItem, setPontosMaxPorItem] = useState(10);
 
   const fetchExperimentos = useCallback(async () => {
     setIsLoadingExperimentos(true);
@@ -62,6 +71,8 @@ export function MlflowDashboard() {
     try {
       const response = await listExperimentos(token);
       setExperimentos(response.experimentos);
+      setEscalaExperimentos(response.escala);
+      setPontosMaxPorItem(response.pontos_max_por_item);
 
       setSelectedCompareIds((prev) => {
         if (prev.length > 0) {
@@ -323,7 +334,7 @@ export function MlflowDashboard() {
             Avaliação de Experimentos e Comparativo
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Escala: Correta (3 pts) · Incompleta (1 pt) · Sem contexto na base (0 pts) · Errada (0 pts)
+            Escala: Correta ({escalaExperimentos.correta} pts) · Interpretação diferente ({escalaExperimentos.interpretacao_diferente} pts) · Incompleta ({escalaExperimentos.incompleta} pts) · Errada ({escalaExperimentos.errada} pts) · Sem contexto ({escalaExperimentos.sem_contexto} pts) · Máximo por item: {pontosMaxPorItem} pts
           </p>
         </div>
 
