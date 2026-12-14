@@ -21,13 +21,16 @@ interface UserProfileContextValue {
   profileRecord: UserProfileRecord | null;
   hasValidProfile: boolean;
   openProfileClassification: () => void;
+  chooseVisitorProfile: () => void;
 }
 
 const UserProfileContext = createContext<UserProfileContextValue | null>(null);
 
 export function UserProfileProvider({ children }: { children: ReactNode }) {
   const [profileRecord, setProfileRecord] = useState<UserProfileRecord | null>(() => getUserProfile());
-  const [isModalOpen, setIsModalOpen] = useState(() => profileRecord === null);
+  // Não abre sozinho: sem perfil, o AccessGate decide entre boas-vindas (sem sessão)
+  // e classificação (após login ou cadastro).
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
 
   const openProfileClassification = useCallback(() => {
@@ -47,6 +50,10 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       : 'O perfil será mantido somente durante esta sessão porque o armazenamento do navegador está indisponível.');
   }, []);
 
+  const chooseVisitorProfile = useCallback(() => {
+    completeClassification('visitante', 'visitor');
+  }, [completeClassification]);
+
   const cancelClassification = useCallback(() => {
     if (profileRecord) setIsModalOpen(false);
   }, [profileRecord]);
@@ -57,7 +64,8 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       if (updatedProfile === undefined) return;
 
       setProfileRecord(updatedProfile);
-      setIsModalOpen(updatedProfile === null);
+      // Perfil removido em outra aba: o AccessGate reabre o fluxo adequado.
+      if (updatedProfile !== null) setIsModalOpen(false);
     };
 
     const handleSameTabChange = (event: Event) => {
@@ -77,7 +85,8 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
     profileRecord,
     hasValidProfile: profileRecord !== null,
     openProfileClassification,
-  }), [openProfileClassification, profileRecord]);
+    chooseVisitorProfile,
+  }), [chooseVisitorProfile, openProfileClassification, profileRecord]);
 
   return (
     <UserProfileContext.Provider value={value}>

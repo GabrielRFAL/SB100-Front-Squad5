@@ -29,6 +29,7 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
+  isAuthModalOpen: boolean;
   openAuthModal: (mode?: AuthModalMode) => void;
   closeAuthModal: () => void;
   login: (payload: LoginPayload) => Promise<void>;
@@ -163,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       isAuthenticated: Boolean(token && usuario),
       isInitializing,
+      isAuthModalOpen: isModalOpen,
       openAuthModal,
       closeAuthModal,
       login,
@@ -173,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       usuario,
       token,
       isInitializing,
+      isModalOpen,
       openAuthModal,
       closeAuthModal,
       login,

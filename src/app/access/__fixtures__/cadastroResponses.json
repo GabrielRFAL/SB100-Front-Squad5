@@ -1,0 +1,12 @@
+{
+  "cadastroSucesso": {
+    "access_token": "token-ficticio-de-cadastro",
+    "token_type": "bearer",
+    "usuario": {
+      "id": "3c9a1e52-7b4d-4f0e-8d21-6a5f2c8b9e04",
+      "nome": "João Pereira",
+      "email": "joao.pereira@exemplo.com",
+      "criado_em": "2026-12-10T14:20:00Z"
+    }
+  }
+}
