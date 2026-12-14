@@ -10,7 +10,7 @@ import {
 } from "./api/http";
 import { useAuth } from "./auth/AuthContext";
 import { getBackendBaseUrl } from "./backend";
-import { ChatHeader } from "./components/ChatHeader";
+import { ChatHeader, type AppWorkspace } from "./components/ChatHeader";
 import { ChatInput } from "./components/ChatInput";
 import { ChatMessage } from "./components/ChatMessage";
 import { ConversationSidebar } from "./components/ConversationSidebar";
@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./components/ui/dialog";
+import { MlflowDashboard } from "./mlflow/MlflowDashboard";
 import { useConversations } from "./conversations/ConversationsContext";
 import {
   mapApiMessagesToChatMessages,
@@ -67,6 +68,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [backendUrl, setBackendUrl] = useState<string | null>(null);
+  const [workspace, setWorkspace] = useState<AppWorkspace>("chats");
   const [activeTab, setActiveTab] = useState<"chat" | "avaliador">("chat");
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -335,12 +337,19 @@ export default function App() {
       <AccessGate />
       <ChatHeader
         isLoading={isLoading}
+        workspace={workspace}
+        onWorkspaceChange={setWorkspace}
         isDesktopSidebarOpen={isDesktopSidebarOpen}
         onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((prev) => !prev)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
       />
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
+      {workspace === "mlflow" ? (
+        <main>
+          <MlflowDashboard />
+        </main>
+      ) : (
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
         <ConversationSidebar
           activeTab={activeTab}
           isStreaming={isLoading}
@@ -515,7 +524,8 @@ export default function App() {
             </div>
           )}
         </main>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
