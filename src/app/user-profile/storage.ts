@@ -40,7 +40,8 @@ export function parseProfileRecord(rawValue: string | null): UserProfileRecord |
       || typeof candidate.classifiedAt !== 'string'
       || Number.isNaN(Date.parse(candidate.classifiedAt))
       || (candidate.classificationMethod !== 'decision_tree'
-        && candidate.classificationMethod !== 'visitor')
+        && candidate.classificationMethod !== 'visitor'
+        && candidate.classificationMethod !== 'keyword_suggestion')
       || (candidate.profile === 'visitante') !== (candidate.classificationMethod === 'visitor')
     ) {
       return null;

@@ -22,6 +22,8 @@ interface UserProfileContextValue {
   hasValidProfile: boolean;
   openProfileClassification: () => void;
   chooseVisitorProfile: () => void;
+  /** Aplica o perfil aceito no recadastramento; nunca aceita `visitante`. */
+  applySuggestedProfile: (profile: UserProfile) => boolean;
 }
 
 const UserProfileContext = createContext<UserProfileContextValue | null>(null);
@@ -52,6 +54,12 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
 
   const chooseVisitorProfile = useCallback(() => {
     completeClassification('visitante', 'visitor');
+  }, [completeClassification]);
+
+  const applySuggestedProfile = useCallback((profile: UserProfile) => {
+    if (profile === 'visitante') return false;
+    completeClassification(profile, 'keyword_suggestion');
+    return true;
   }, [completeClassification]);
 
   const cancelClassification = useCallback(() => {
@@ -86,7 +94,8 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
     hasValidProfile: profileRecord !== null,
     openProfileClassification,
     chooseVisitorProfile,
-  }), [chooseVisitorProfile, openProfileClassification, profileRecord]);
+    applySuggestedProfile,
+  }), [applySuggestedProfile, chooseVisitorProfile, openProfileClassification, profileRecord]);
 
   return (
     <UserProfileContext.Provider value={value}>

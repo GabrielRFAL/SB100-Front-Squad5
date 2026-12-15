@@ -9,7 +9,7 @@ export const USER_PROFILES = [
 ] as const;
 
 export type UserProfile = (typeof USER_PROFILES)[number];
-export type ClassificationMethod = 'decision_tree' | 'visitor';
+export type ClassificationMethod = 'decision_tree' | 'visitor' | 'keyword_suggestion';
 
 export interface UserProfileRecord {
   version: 1;

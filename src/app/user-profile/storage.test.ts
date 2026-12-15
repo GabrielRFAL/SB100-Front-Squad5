@@ -72,3 +72,18 @@ test('persiste visitante com o metodo correto e permite releitura', () => {
   assert.equal(readUserProfile(storage)?.classificationMethod, 'visitor');
   assert.equal(USER_PROFILE_STORAGE_KEY, 'user_profile');
 });
+
+test('aceita perfil vindo de sugestão por palavras-chave (recadastramento)', () => {
+  const record = createProfileRecord('tecnico', 'keyword_suggestion', new Date('2026-12-15T12:00:00.000Z'));
+
+  assert.deepEqual(parseProfileRecord(JSON.stringify(record)), record);
+});
+
+test('rejeita visitante vindo de sugestão por palavras-chave', () => {
+  assert.equal(parseProfileRecord(JSON.stringify({
+    version: 1,
+    profile: 'visitante',
+    classifiedAt: '2026-12-15T12:00:00.000Z',
+    classificationMethod: 'keyword_suggestion',
+  })), null);
+});
