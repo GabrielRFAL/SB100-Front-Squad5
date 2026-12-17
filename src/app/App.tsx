@@ -31,6 +31,8 @@ import {
   parseStreamMetadata,
 } from "./conversations/conversationsApi";
 import type { ChatMessageItem } from "./conversations/types";
+import { SugestaoPerfilModal } from "./recadastramento/SugestaoPerfilModal";
+import { useSugestaoPerfil } from "./recadastramento/useSugestaoPerfil";
 import { useResponseMode } from "./response-mode/ResponseModeContext";
 import { readNdjsonStream } from "./streaming";
 import { useUserProfile } from "./user-profile/UserProfileContext";
@@ -52,9 +54,15 @@ const questionSuggestions = [
 ];
 
 export default function App() {
-  const { profileRecord } = useUserProfile();
+  const { profileRecord, applySuggestedProfile } = useUserProfile();
   const { responseMode } = useResponseMode();
   const { token, isAuthenticated, logout } = useAuth();
+  const sugestaoPerfil = useSugestaoPerfil({
+    token,
+    isAuthenticated,
+    perfilAtual: profileRecord?.profile ?? null,
+    aplicarPerfil: applySuggestedProfile,
+  });
   const {
     activeConversaId,
     isLoadingConversa,
@@ -161,6 +169,11 @@ export default function App() {
 
   const handleSendMessage = async (text: string) => {
     setChatError(null);
+    // Perguntas desta sessão, para a sugestão de perfil de visitantes anônimos.
+    const perguntasSessao = [
+      ...messages.filter((message) => message.isUser).map((message) => message.text),
+      text,
+    ];
 
     const userMessage: ChatMessageItem = {
       id: `user-${Date.now()}`,
@@ -287,6 +300,11 @@ export default function App() {
         setActiveConversaId(receivedConversaId);
         void refreshConversas({ silent: true });
       }
+
+      void sugestaoPerfil.avaliar({
+        conversaId: receivedConversaId ?? activeConversaId,
+        perguntasSessao,
+      });
     } catch (error: unknown) {
       if (controller.signal.aborted) {
         return;
@@ -335,6 +353,29 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <AccessGate />
+      <SugestaoPerfilModal
+        sugestao={sugestaoPerfil.sugestao}
+        isDecidindo={sugestaoPerfil.isDecidindo}
+        erro={sugestaoPerfil.erro}
+        onAceitar={sugestaoPerfil.aceitar}
+        onRecusar={sugestaoPerfil.recusar}
+        onFechar={sugestaoPerfil.fechar}
+      />
+      {sugestaoPerfil.aviso && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-4 right-4 z-[60] mx-auto flex max-w-xl items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 shadow-lg"
+        >
+          <span>{sugestaoPerfil.aviso}</span>
+          <button
+            type="button"
+            onClick={sugestaoPerfil.dispensarAviso}
+            className="shrink-0 rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            Fechar aviso
+          </button>
+        </div>
+      )}
       <ChatHeader
         isLoading={isLoading}
         workspace={workspace}
