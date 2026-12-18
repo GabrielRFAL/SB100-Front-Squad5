@@ -1,0 +1,151 @@
+{
+  "_origem": "Respostas reais do router faq.api (Mlflow-Squad4), geradas com TestClient + SQLite em memória a partir de tests/fixtures/faq/historico_citros.json (E07.027).",
+  "listaComPerguntas": {
+    "escopo": "usuario",
+    "sessao_faq_id": "5f0e8a3c-6b2d-4e1f-8a9b-0c1d2e3f4a5b",
+    "perguntas": [
+      {
+        "id": "a3897fc488e32f05f556989c9b050a8991c863de9baabdcc7c2f2feb8970e82c",
+        "texto": "Qual a meta de saturação por bases recomendada na calagem para citros?",
+        "total": 4
+      },
+      {
+        "id": "1aea708ee684abc26442d3cf14bd26d037a70eae66db15a2ead621dc180f6d14",
+        "texto": "Qual profundidade deve ser amostrada para recomendações de adubação e calagem?",
+        "total": 2
+      },
+      {
+        "id": "e58fdc24b711025feaf539f112604af00e98642be82e1f2085a2f02875e4f1c8",
+        "texto": "Por que é necessário aguardar 30 dias após pulverizações antes da coleta foliar?",
+        "total": 1
+      },
+      {
+        "id": "bac1c8f1e6b749b3e69ae3fe575d39922a294e35f381fcac5fc16d07b14eefc2",
+        "texto": "Descreva o procedimento correto de amostragem foliar para citros.",
+        "total": 1
+      },
+      {
+        "id": "ab2df2db5d5ad10e1e6d73bcc725cbf2c901cd1531c5b0541c4616a53993300f",
+        "texto": "Qual é a faixa adequada de fósforo foliar em citros?",
+        "total": 1
+      }
+    ],
+    "monitoramento": {
+      "habilitado": true,
+      "versao_schema": 1,
+      "guardar_texto": false
+    }
+  },
+  "listaVazia": {
+    "escopo": "usuario",
+    "sessao_faq_id": "5f0e8a3c-6b2d-4e1f-8a9b-0c1d2e3f4a5b",
+    "perguntas": [],
+    "monitoramento": {
+      "habilitado": true,
+      "versao_schema": 1,
+      "guardar_texto": false
+    }
+  },
+  "monitoramentoDesligado": {
+    "escopo": "usuario",
+    "sessao_faq_id": "5f0e8a3c-6b2d-4e1f-8a9b-0c1d2e3f4a5b",
+    "perguntas": [
+      {
+        "id": "a3897fc488e32f05f556989c9b050a8991c863de9baabdcc7c2f2feb8970e82c",
+        "texto": "Qual a meta de saturação por bases recomendada na calagem para citros?",
+        "total": 4
+      },
+      {
+        "id": "1aea708ee684abc26442d3cf14bd26d037a70eae66db15a2ead621dc180f6d14",
+        "texto": "Qual profundidade deve ser amostrada para recomendações de adubação e calagem?",
+        "total": 2
+      },
+      {
+        "id": "e58fdc24b711025feaf539f112604af00e98642be82e1f2085a2f02875e4f1c8",
+        "texto": "Por que é necessário aguardar 30 dias após pulverizações antes da coleta foliar?",
+        "total": 1
+      },
+      {
+        "id": "bac1c8f1e6b749b3e69ae3fe575d39922a294e35f381fcac5fc16d07b14eefc2",
+        "texto": "Descreva o procedimento correto de amostragem foliar para citros.",
+        "total": 1
+      },
+      {
+        "id": "ab2df2db5d5ad10e1e6d73bcc725cbf2c901cd1531c5b0541c4616a53993300f",
+        "texto": "Qual é a faixa adequada de fósforo foliar em citros?",
+        "total": 1
+      }
+    ],
+    "monitoramento": {
+      "habilitado": false,
+      "versao_schema": 1,
+      "guardar_texto": false
+    }
+  },
+  "listaComTextoPermitido": {
+    "escopo": "usuario",
+    "sessao_faq_id": "5f0e8a3c-6b2d-4e1f-8a9b-0c1d2e3f4a5b",
+    "perguntas": [
+      {
+        "id": "a3897fc488e32f05f556989c9b050a8991c863de9baabdcc7c2f2feb8970e82c",
+        "texto": "Qual a meta de saturação por bases recomendada na calagem para citros?",
+        "total": 4
+      },
+      {
+        "id": "1aea708ee684abc26442d3cf14bd26d037a70eae66db15a2ead621dc180f6d14",
+        "texto": "Qual profundidade deve ser amostrada para recomendações de adubação e calagem?",
+        "total": 2
+      },
+      {
+        "id": "e58fdc24b711025feaf539f112604af00e98642be82e1f2085a2f02875e4f1c8",
+        "texto": "Por que é necessário aguardar 30 dias após pulverizações antes da coleta foliar?",
+        "total": 1
+      },
+      {
+        "id": "bac1c8f1e6b749b3e69ae3fe575d39922a294e35f381fcac5fc16d07b14eefc2",
+        "texto": "Descreva o procedimento correto de amostragem foliar para citros.",
+        "total": 1
+      },
+      {
+        "id": "ab2df2db5d5ad10e1e6d73bcc725cbf2c901cd1531c5b0541c4616a53993300f",
+        "texto": "Qual é a faixa adequada de fósforo foliar em citros?",
+        "total": 1
+      }
+    ],
+    "monitoramento": {
+      "habilitado": true,
+      "versao_schema": 1,
+      "guardar_texto": true
+    }
+  },
+  "ingestaoAceita": {
+    "aceitos": 1,
+    "rejeitados": 0,
+    "duplicados": 0,
+    "habilitado": true
+  },
+  "ingestaoInvalida": {
+    "status": 422,
+    "corpo": {
+      "detail": "Dados inválidos para o monitoramento do FAQ."
+    }
+  },
+  "ingestaoDesligada": {
+    "aceitos": 0,
+    "rejeitados": 0,
+    "duplicados": 0,
+    "habilitado": false
+  },
+  "falhaPersistencia": {
+    "status": 503,
+    "corpo": {
+      "detail": "Não foi possível registrar os eventos. Tente novamente."
+    }
+  },
+  "falhaLista": {
+    "status": 500,
+    "corpo": {
+      "detail": "Não foi possível carregar as perguntas frequentes."
+    }
+  }
+}
