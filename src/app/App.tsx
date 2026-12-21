@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CircleHelp, Loader2 } from "lucide-react";
+import { AlertCircle, CircleHelp, Loader2, MessageCircleQuestion } from "lucide-react";
 
 import { AccessGate } from "./access/AccessGate";
 import {
@@ -31,6 +31,8 @@ import {
   parseStreamMetadata,
 } from "./conversations/conversationsApi";
 import type { ChatMessageItem } from "./conversations/types";
+import { FaqModal } from "./faq/FaqModal";
+import { useFaq } from "./faq/useFaq";
 import { SugestaoPerfilModal } from "./recadastramento/SugestaoPerfilModal";
 import { useSugestaoPerfil } from "./recadastramento/useSugestaoPerfil";
 import { useResponseMode } from "./response-mode/ResponseModeContext";
@@ -350,6 +352,13 @@ export default function App() {
     }
   };
 
+  // FAQ por usuário (E07.027): só para logados; a pergunta escolhida vai para o chat.
+  const faqBotaoRef = useRef<HTMLButtonElement>(null);
+  const faq = useFaq({
+    token,
+    onSelecionar: (texto) => void handleSendMessage(texto),
+  });
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <AccessGate />
@@ -420,6 +429,19 @@ export default function App() {
                       Explore recomendações do Boletim 100 IAC com linguagem simples e fontes rastreáveis.
                     </p>
                   </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                  {isAuthenticated && (
+                    <button
+                      type="button"
+                      ref={faqBotaoRef}
+                      onClick={faq.abrir}
+                      title="Perguntas Frequentes"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    >
+                      <MessageCircleQuestion className="h-4 w-4" aria-hidden="true" />
+                      <span className="sr-only sm:not-sr-only">Perguntas Frequentes</span>
+                    </button>
+                  )}
                   <Dialog>
                     <DialogTrigger asChild>
                       <button
@@ -489,8 +511,23 @@ export default function App() {
                       </DialogClose>
                     </DialogContent>
                   </Dialog>
+                  </div>
                 </div>
               </div>
+
+              {isAuthenticated && (
+                <FaqModal
+                  aberto={faq.aberto}
+                  estado={faq.estado}
+                  perguntas={faq.perguntas}
+                  erro={faq.erro}
+                  selecaoDesabilitada={isLoading || isLoadingConversa}
+                  onSelecionar={faq.selecionar}
+                  onTentarNovamente={faq.tentarNovamente}
+                  onFechar={faq.fechar}
+                  retornoFocoRef={faqBotaoRef}
+                />
+              )}
 
               {chatError && (
                 <div
